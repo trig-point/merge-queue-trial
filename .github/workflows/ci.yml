@@ -96,8 +96,12 @@ jobs:
         id: tests
         continue-on-error: true
         run: node scripts/test-report.mts 2
-      - uses: Mergifyio/gha-mergify-ci@3e27803e755f0cc9755dca391c0aefe8c08bfaea # v53
+      - id: upload
+        uses: Mergifyio/gha-mergify-ci@3e27803e755f0cc9755dca391c0aefe8c08bfaea # v53
         with:
           report_path: report-*.xml
           job_name: tests-${{ matrix.os }}
           test_step_outcome: ${{ steps.tests.outcome }}
+      # The action can exit 0 when nothing was uploaded; its output says what happened.
+      - if: ${{ !cancelled() }}
+        run: echo "upload ${{ steps.upload.outputs.test_results_upload }}"
