@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import { existsSync, writeFileSync } from "node:fs";
+import { test } from "node:test";
+
+test("always passes", () => {
+  assert.equal(1 + 1, 2);
+});
+
+test("fails on the first try only", () => {
+  const marker = "tried-once";
+  const tried = existsSync(marker);
+  writeFileSync(marker, "");
+  assert.ok(tried, "first try");
+});
+
+test("fails on Windows only", () => {
+  assert.notEqual(process.platform, "win32");
+});
