@@ -3,12 +3,14 @@ name: CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main, 'mergify/merge-queue/**']
 
 permissions:
   contents: read
 
 env:
-  ON_QUEUE: ${{ startsWith(github.head_ref, 'mergify/merge-queue/') }}
+  ON_QUEUE: ${{ startsWith(github.head_ref || github.ref_name, 'mergify/merge-queue/') }}
 
 jobs:
   quick:
@@ -21,7 +23,7 @@ jobs:
       - run: node scripts/parts.mts bad-quick
 
   full-linux:
-    if: startsWith(github.head_ref, 'mergify/merge-queue/')
+    if: startsWith(github.head_ref || github.ref_name, 'mergify/merge-queue/')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -31,7 +33,7 @@ jobs:
       - run: node scripts/parts.mts bad-full
 
   full-windows:
-    if: startsWith(github.head_ref, 'mergify/merge-queue/')
+    if: startsWith(github.head_ref || github.ref_name, 'mergify/merge-queue/')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -41,7 +43,7 @@ jobs:
       - run: node scripts/parts.mts bad-full
 
   full-macos:
-    if: startsWith(github.head_ref, 'mergify/merge-queue/')
+    if: startsWith(github.head_ref || github.ref_name, 'mergify/merge-queue/')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -62,3 +64,31 @@ jobs:
       - run: node scripts/ci-result.mts
         env:
           NEEDS: ${{ toJSON(needs) }}
+
+  # Not part of ci-result: it goes red on purpose.
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: First try
+        continue-on-error: true
+        run: node --test --test-reporter=junit --test-reporter-destination=report-1.xml test/trial.test.mts
+      - name: Second try
+        id: tests
+        continue-on-error: true
+        run: node --test --test-reporter=junit --test-reporter-destination=report-2.xml test/trial.test.mts
+      - uses: Mergifyio/gha-mergify-ci@3e27803e755f0cc9755dca391c0aefe8c08bfaea # v53
+        with:
+          report_path: report-*.xml
+          job_name: tests-${{ matrix.os }}
+          test_step_outcome: ${{ steps.tests.outcome }}
