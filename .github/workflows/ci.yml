@@ -91,11 +91,11 @@ jobs:
           node-version: 24
       - name: First try
         continue-on-error: true
-        run: node --test --test-reporter=junit --test-reporter-destination=report-1.xml test/trial.test.mts
+        run: node scripts/test-report.mts 1
       - name: Second try
         id: tests
         continue-on-error: true
-        run: node --test --test-reporter=junit --test-reporter-destination=report-2.xml test/trial.test.mts
+        run: node scripts/test-report.mts 2
       - uses: Mergifyio/gha-mergify-ci@3e27803e755f0cc9755dca391c0aefe8c08bfaea # v53
         with:
           report_path: report-*.xml
