@@ -15,12 +15,20 @@ env:
 jobs:
   quick:
     runs-on: ubuntu-latest
+    outputs:
+      marker: ${{ steps.marker.outputs.marker }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
       - run: node scripts/parts.mts bad-quick
+      # Lets a bundle's ci-result be skipped or have another name without a workflow change.
+      - id: marker
+        run: |
+          for word in result-skipped result-missing; do
+            if grep -rq "$word" parts; then echo "marker=$word" >> "$GITHUB_OUTPUT"; fi
+          done
 
   full-linux:
     if: startsWith(github.head_ref || github.ref_name, 'mergify/merge-queue/')
@@ -53,7 +61,8 @@ jobs:
       - run: node scripts/parts.mts bad-full
 
   ci-result:
-    if: ${{ !cancelled() }}
+    name: ${{ needs.quick.outputs.marker == 'result-missing' && startsWith(github.head_ref || github.ref_name, 'mergify/merge-queue/') && 'gone' || 'ci-result' }}
+    if: ${{ !cancelled() && !(needs.quick.outputs.marker == 'result-skipped' && startsWith(github.head_ref || github.ref_name, 'mergify/merge-queue/')) }}
     needs: [quick, full-linux, full-windows, full-macos]
     runs-on: ubuntu-latest
     steps:
