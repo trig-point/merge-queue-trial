@@ -7,6 +7,7 @@ queue_rules:
     queue_conditions:
       - base = main
       - check-success = ci-result-quick
+      - '-files ~= ^(?!(?:packages/(?!(?:cli/src/command-telemetry\.ts|contract/src/config-values\.ts)(?![\s\S]))|apps/|docs/|openspec/|site/|[\s\S]*\.md(?![\s\S])|scripts/lane-allowlist\.json(?![\s\S])|scripts/(?:powershell-choke-point|no-swallowed-error|test-shape|windows-hide)-allowances\.json(?![\s\S])))'
     merge_conditions:
       - check-success = ci-result
     batch_size: 3
