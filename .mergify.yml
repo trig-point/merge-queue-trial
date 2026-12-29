@@ -1,3 +1,6 @@
+merge_queue:
+  max_parallel_checks: 1
+
 queue_rules:
   - name: default
     # The two lists must differ, or an up-to-date pull request merges with no full run.
