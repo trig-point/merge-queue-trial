@@ -1,3 +1,6 @@
+merge_queue:
+  max_parallel_checks: 1
+
 queue_rules:
   - name: default
     # The two lists must differ, or an up-to-date pull request merges with no full run.
@@ -6,9 +9,10 @@ queue_rules:
       - check-success = quick
     merge_conditions:
       - check-success = ci-result
-    batch_size: 1
-    batch_max_wait_time: 0 seconds
+    batch_size: 3
+    batch_max_wait_time: 2 minutes
     merge_method: squash
+    branch_protection_injection_mode: merge
     checks_timeout: 30 min
 
 commands_restrictions:
