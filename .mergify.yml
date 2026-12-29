@@ -14,7 +14,7 @@ queue_rules:
     batch_size: 1
     batch_max_wait_time: 2 minutes
     merge_method: squash
-    branch_protection_injection_mode: merge
+    branch_protection_injection_mode: none
     checks_timeout: 30 min
 
 commands_restrictions:
