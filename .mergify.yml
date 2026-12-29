@@ -9,6 +9,7 @@ queue_rules:
       - check-success = quick
     merge_conditions:
       - check-success = ci-result
+      - check-success = full-linux
     batch_size: 3
     batch_max_wait_time: 2 minutes
     merge_method: squash
