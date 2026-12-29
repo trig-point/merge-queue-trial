@@ -15,3 +15,11 @@ commands_restrictions:
   queue:
     conditions:
       - sender = mhaslinsky
+
+merge_protections:
+  - name: Review the protection trial fixture
+    if:
+      - base = main
+      - head = trial/pending-protection
+    success_conditions:
+      - "#approved-reviews-by >= 1"
