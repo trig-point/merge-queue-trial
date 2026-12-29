@@ -6,11 +6,10 @@ queue_rules:
     # The two lists must differ, or an up-to-date pull request merges with no full run.
     queue_conditions:
       - base = main
-      - head = trial/publish-negative-control
-      - check-success = quick
+      - check-success = ci-result-quick
     merge_conditions:
       - check-success = ci-result
-    batch_size: 1
+    batch_size: 3
     batch_max_wait_time: 2 minutes
     merge_method: squash
     branch_protection_injection_mode: none
