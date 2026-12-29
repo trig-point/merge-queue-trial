@@ -81,21 +81,40 @@ jobs:
     permissions:
       contents: read
       checks: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          fetch-depth: 2
-      - name: Publish success to the checked fixture head
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publish success to the checked fixture heads
         env:
           GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          git log -1 --format=%s | grep -Ex 'Merge of PR [0-9]+'
-          fixture_head=$(git rev-parse HEAD^2)
-          git show "$fixture_head:parts/result-published.txt" | grep -Fx result-published
-          gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" \
-            -f name=ci-result -f head_sha="$fixture_head" \
-            -f status=completed -f conclusion=success --jq '{id, head_sha, conclusion}'
+          base=$(git merge-base HEAD "refs/remotes/origin/$DEFAULT_BRANCH")
+          members=$(git log --first-parent --format='%P %s' "$base..HEAD")
+          test -n "$members"
+          heads=()
+          while read -r _ head subject; do
+            [[ "$subject" =~ ^Merge\ of\ PR\ ([0-9]+)$ ]]
+            number=${BASH_REMATCH[1]}
+            current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.head.sha')
+            test "$current" = "$head"
+            git show "$head:parts/result-published.txt" | grep -Fx result-published
+            heads+=("$head")
+          done <<< "$members"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          for head in "${heads[@]}"; do
+            gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" \
+              -f name=ci-result -f head_sha="$head" \
+              -f status=completed -f conclusion=success \
+              -f "details_url=$run_url" -f "external_id=$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT" \
+              -f 'output[title]=Full queue CI passed' -f "output[summary]=Full CI passed in $run_url." \
+              --jq '{id, head_sha, conclusion}'
+          done
+
 
   # Not part of ci-result: it goes red on purpose.
   tests:
