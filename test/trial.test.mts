@@ -16,3 +16,9 @@ test("fails on the first try only", () => {
 test("fails on Windows only", () => {
   assert.notEqual(process.platform, "win32");
 });
+
+test("fails on the first main workflow attempt", () => {
+  if (process.env.GITHUB_REF === "refs/heads/main") {
+    assert.notEqual(process.env.GITHUB_RUN_ATTEMPT, "1");
+  }
+});
